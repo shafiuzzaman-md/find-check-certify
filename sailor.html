@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SAILOR | Confirmed Vulnerability Discovery</title>
+<meta name="description" content="SAILOR pairs static analysis and LLM-synthesized harnesses with symbolic execution, validating every finding via concrete replay on the unmodified binary. 67 confirmed vulnerabilities across 28 open-source C/C++ projects." />
+<meta name="color-scheme" content="light" />
+<style>
+/* SHARED-CSS-START */
+:root {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #7d7c76;
+  --line: #e1dfd8;
+  --code-bg: #15171b;
+  --code-ink: #e8e6df;
+  --code-dim: #8f8d85;
+  --series-1: #2a78d6;   /* blue */
+  --series-2: #eb6834;   /* orange */
+  --series-3: #1baf7a;   /* aqua */
+  --neutral: #e4e3df;
+  --radius: 14px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+.top { position: sticky; top: 0; z-index: 20; background: rgba(246,245,241,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; flex-wrap: wrap; }
+.mark { font-weight: 700; letter-spacing: 0.02em; text-decoration: none; font-size: 0.95rem; }
+.mark span { color: var(--muted); font-weight: 500; }
+.top nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.top nav a { text-decoration: none; font-size: 0.86rem; padding: 6px 12px; border-radius: 999px; color: var(--ink-2); }
+.top nav a:hover { background: var(--neutral); color: var(--ink); }
+.top nav a[aria-current="page"] { background: var(--ink); color: #fff; }
+
+.hero { padding: 56px 0 30px; }
+.eyebrow { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px; }
+h1 { font-size: clamp(2rem, 5.2vw, 3.3rem); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 18px; max-width: 18ch; font-weight: 700; }
+.lede { font-size: 1.14rem; color: var(--ink-2); max-width: 62ch; margin: 0 0 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.chip { font-size: 0.78rem; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 0.95rem; font-weight: 600; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--ink); background: var(--surface); color: var(--ink); text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--neutral); }
+.btn.primary { background: var(--ink); color: #fff; }
+.btn.primary:hover { background: #2b2b2b; }
+.btn:focus-visible, select:focus-visible, input:focus-visible, .cand:focus-visible, tr:focus-visible { outline: 3px solid var(--series-1); outline-offset: 2px; }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 34px 0 0; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.stat b { display: block; font-size: 2.1rem; line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; }
+.stat span { display: block; font-size: 0.88rem; color: var(--ink-2); margin-top: 6px; }
+
+section.block { padding: 44px 0; border-top: 1px solid var(--line); }
+h2 { font-size: clamp(1.45rem, 3vw, 1.9rem); line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 10px; }
+h3 { font-size: 1.02rem; margin: 0 0 6px; }
+.sub { color: var(--ink-2); max-width: 70ch; margin: 0 0 22px; }
+.note { font-size: 0.84rem; color: var(--muted); max-width: 78ch; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+pre.code { margin: 0; tab-size: 2; background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 14px 16px; font-family: var(--mono); font-size: 0.8rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+pre.code .dim { color: var(--code-dim); }
+pre.code .hl { background: rgba(235,104,52,0.28); display: inline-block; width: 100%; }
+pre.code .add { background: rgba(27,175,122,0.22); display: inline-block; width: 100%; }
+code { font-family: var(--mono); font-size: 0.9em; }
+
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.card p { margin: 0; color: var(--ink-2); font-size: 0.94rem; }
+.card.here { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.card .k { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.card .q { font-weight: 650; margin: 2px 0 8px; font-size: 1.02rem; color: var(--ink); }
+.card a.more { display: inline-block; margin-top: 12px; font-size: 0.88rem; font-weight: 600; }
+
+/* bar charts */
+.bars { display: grid; gap: 12px; margin: 14px 0 6px; }
+.bar-row { display: grid; grid-template-columns: minmax(120px, 210px) 1fr; gap: 12px; align-items: center; font-size: 0.9rem; }
+.bar-row .lab { color: var(--ink-2); }
+.bar-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar { height: 16px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bar.quiet { background: #b9b8b1; }
+.bar-val { font-family: var(--mono); font-size: 0.86rem; font-weight: 600; white-space: nowrap; }
+.bar-row:hover .bar { filter: brightness(0.9); }
+.chart-title { font-weight: 650; margin: 0; }
+.chart-sub { font-size: 0.84rem; color: var(--muted); margin: 2px 0 0; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--muted); font-size: 0.84rem; }
+.contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.contact p { margin: 0; color: var(--ink-2); max-width: 60ch; }
+
+@media (max-width: 820px) {
+  .stats, .three, .two { grid-template-columns: 1fr; }
+  .hero { padding-top: 36px; }
+  .bar-row { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+/* SHARED-CSS-END */
+
+/* ---- SAILOR demo ---- */
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 16px; }
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.seg label { font-size: 0.86rem; padding: 7px 14px; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg input:checked + span { font-weight: 650; }
+.seg label:has(input:checked) { background: var(--ink); color: #fff; }
+.seg label:has(input:focus-visible) { outline: 3px solid var(--series-1); outline-offset: -3px; }
+.seg-cap { font-size: 0.84rem; color: var(--ink-2); }
+
+.demo-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; transition: opacity 0.25s, border-color 0.25s; }
+.step.pending { opacity: 0.55; }
+.step.active { border-color: var(--ink); }
+.step-head { display: flex; align-items: center; gap: 12px; }
+.step-num { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 0.82rem; font-weight: 700; background: var(--neutral); color: var(--ink-2); }
+.step.done .step-num, .step.active .step-num { background: var(--ink); color: #fff; }
+.step-title { font-weight: 650; }
+.step-who { margin-left: auto; font-size: 0.74rem; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; text-align: right; }
+.step-body { display: none; margin-top: 12px; font-size: 0.93rem; color: var(--ink-2); }
+.step.active .step-body, .step.done .step-body { display: block; }
+.step-body p { margin: 10px 0 0; }
+.step-body pre.code { font-size: 0.75rem; }
+.result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); font-size: 0.9rem; }
+.paths { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.path { font-family: var(--mono); font-size: 0.76rem; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); }
+.path.viol { background: var(--series-2); border-color: var(--series-2); color: #fff; font-weight: 700; }
+
+.verdict { margin-top: 12px; border-radius: var(--radius); padding: 14px 16px; border: 1px solid var(--line); background: var(--surface); display: none; }
+.verdict.show { display: block; }
+.verdict b { display: block; font-size: 1.05rem; }
+.verdict span { color: var(--ink-2); font-size: 0.92rem; }
+.verdict.confirmed { border-left: 6px solid var(--series-2); }
+.verdict.discarded { border-left: 6px solid var(--series-1); }
+
+.mem { position: sticky; top: 70px; }
+.mem h3 { margin-bottom: 2px; }
+.mem .cap { font-size: 0.82rem; color: var(--muted); margin: 0 0 14px; }
+.slots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.slot { aspect-ratio: 1; border-radius: 8px; border: 1.5px solid var(--line); background: var(--bg); display: grid; place-items: center; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.slot.out { border-style: dashed; }
+.slot.filled { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+.slot.over { background: var(--series-2); border-color: var(--series-2); color: #fff; font-weight: 700; }
+.slot-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-size: 0.8rem; color: var(--ink-2); }
+.slot-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.slider { margin-top: 18px; }
+.slider label { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600; }
+.slider input[type=range] { width: 100%; accent-color: var(--ink); margin: 8px 0 4px; }
+.mem-status { font-size: 0.9rem; min-height: 3em; margin: 6px 0 0; }
+.mem-status b { font-weight: 650; }
+
+@media (max-width: 820px) {
+  .demo-grid { grid-template-columns: 1fr; }
+  .mem { position: static; }
+  .step-who { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="sailor.html">Find <span>·</span> Check <span>·</span> Certify</a>
+    <nav aria-label="Pages">
+      <a href="sailor.html" aria-current="page">Find: SAILOR</a>
+      <a href="patchanalyzer.html">Check: PatchAnalyzer</a>
+      <a href="certify.html">Certify: PatchCert</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Stage 1 of 3 · Find</p>
+      <h1>Every finding ships with a reproducible counterexample.</h1>
+      <p class="lede">Static analyzers and AI security agents flag thousands of candidate defects, creating substantial false-positive triage overhead. SAILOR pairs static analysis and LLM-synthesized harnesses with symbolic execution, validating every candidate via concrete replay on the unmodified, sanitizer-instrumented binary.</p>
+      <div class="cta">
+        <a class="btn primary" href="#demo">Run interactive demo</a>
+        <a class="btn" href="https://arxiv.org/abs/2604.06506" target="_blank" rel="noopener">Read preprint</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>67</b><span>confirmed vulnerabilities across 28 open-source C/C++ projects (12.3M LoC), each paired with a concrete proof-of-concept</span></div>
+        <div class="stat"><b>55</b><span>of those 67 vulnerabilities were missed by both a frontier coding agent and a coverage-guided fuzzer on the same targets</span></div>
+        <div class="stat"><b>30+</b><span>coordinated disclosures across 18 repositories, with three published security advisories</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="demo">
+    <div class="wrap">
+      <h2>Interactive Demo: End-to-End Vulnerability Confirmation</h2>
+      <p class="sub">This walkthrough illustrates a stack buffer overflow confirmed by SAILOR in <code>libsepol</code>, the SELinux policy library, which OSS-Fuzz had fuzzed continuously for five years without triggering. Run the pipeline below to observe how candidate selection, harness synthesis, symbolic search, and concrete replay interact.</p>
+
+      <div class="demo-bar">
+        <button class="btn primary" id="run" type="button">Run pipeline</button>
+        <button class="btn" id="reset" type="button">Reset</button>
+        <span class="seg" role="radiogroup" aria-label="Environment model">
+          <label><input type="radio" name="env" value="faithful" checked /><span>Sound harness</span></label>
+          <label><input type="radio" name="env" value="invented" /><span>Unsound harness</span></label>
+        </span>
+      </div>
+
+      <div class="demo-grid">
+        <div>
+          <ol class="steps" id="steps">
+            <li class="step pending" data-step="1">
+              <div class="step-head"><span class="step-num">1</span><span class="step-title">Static analysis identifies a candidate</span><span class="step-who">CodeQL</span></div>
+              <div class="step-body">
+<pre class="code"><span class="dim">libsepol/src/expand.c, discard_tunables()</span>
+<span class="dim">3047</span>  cond_bool_datum_t *tmp[COND_EXPR_MAXDEPTH];  <span class="dim">/* 10 slots */</span>
+<span class="dim">3052</span>  for (cur_expr = cur_node-&gt;expr; cur_expr != NULL;
+<span class="dim">3053</span>       cur_expr = cur_expr-&gt;next) {
+<span class="dim">3054</span>      if (cur_expr-&gt;expr_type != COND_BOOL)
+<span class="dim">3055</span>          continue;
+<span class="dim">3056</span>      booldatum = pol-&gt;bool_val_to_struct[cur_expr-&gt;boolean - 1];
+<span class="dim">3057</span>      if (booldatum-&gt;flags &amp; COND_BOOL_FLAGS_TUNABLE)
+<span class="hl"><span class="dim">3058</span>          tmp[tunables++] = booldatum;</span></pre>
+                <div class="result">Candidate site: unbounded loop write into a fixed-size stack buffer. Target safety assertion at line 3058: <code>tunables &lt; 10</code>.</div>
+                <p>Static analysis scopes the search to reachable candidate sites without reporting unverified alerts.</p>
+              </div>
+            </li>
+            <li class="step pending" data-step="2">
+              <div class="step-head"><span class="step-num">2</span><span class="step-title">LLM agent synthesizes the symbolic harness</span><span class="step-who">LLM Agent</span></div>
+              <div class="step-body">
+<pre class="code"><span class="dim">/* simplified symbolic driver */</span>
+int n = klee_int("terms");       <span class="dim">/* symbolic tunable term count */</span>
+klee_assume(0 &lt;= n &amp;&amp; n &lt;= 16);
+policydb_t *pol = policy_with_terms(n);
+discard_tunables(NULL, pol);     <span class="dim">/* assertion: tunables &lt; 10 */</span></pre>
+                <p>The agent synthesizes the symbolic driver and environment model, iterating on compiler diagnostics and KLEE feedback until the harness builds and executes.</p>
+                <div class="result" id="envNote"></div>
+              </div>
+            </li>
+            <li class="step pending" data-step="3">
+              <div class="step-head"><span class="step-num">3</span><span class="step-title">Symbolic execution searches for a counterexample</span><span class="step-who">KLEE</span></div>
+              <div class="step-body">
+                <div class="paths" id="paths" aria-live="polite"></div>
+                <div class="result" id="witness"></div>
+                <p class="note">For visualization, this browser model enumerates term counts sequentially. SAILOR executes KLEE to solve path constraints symbolically.</p>
+              </div>
+            </li>
+            <li class="step pending" data-step="4">
+              <div class="step-head"><span class="step-num">4</span><span class="step-title">Concrete replay on the unmodified binary</span><span class="step-who">AddressSanitizer</span></div>
+              <div class="step-body">
+                <p style="margin-top:0">The generated counterexample is replayed against the unmodified target compiled with AddressSanitizer. Only deterministic sanitizer violations are confirmed.</p>
+                <div class="result" id="replay"></div>
+              </div>
+            </li>
+          </ol>
+          <div class="verdict" id="verdict" role="status"></div>
+        </div>
+
+        <aside class="panel mem" aria-label="Memory model">
+          <h3>Stack buffer layout: <code>tmp[10]</code></h3>
+          <p class="cap">In-browser model of <code>tmp[10]</code> and adjacent stack memory.</p>
+          <div class="slots" id="slots"></div>
+          <div class="slot-key">
+            <span><i style="background:var(--series-1)"></i>in-bounds write</span>
+            <span><i style="background:var(--series-2)"></i>out-of-bounds write</span>
+          </div>
+          <div class="slider">
+            <label for="k"><span>Tunable terms in policy</span><span id="kval">0</span></label>
+            <input id="k" type="range" min="0" max="16" step="1" value="0" />
+          </div>
+          <p class="mem-status" id="memStatus" aria-live="polite"></p>
+          <p class="note" style="margin:0">Adjust the slider to test concrete inputs directly.</p>
+        </aside>
+      </div>
+      <p class="note" style="margin-top:18px">Note: The code excerpt is from <code>libsepol</code> (LGPL-2.1) and reflects a confirmed vulnerability. The harness is simplified, and the interactive search and replay execute on an in-browser JavaScript model rather than KLEE and AddressSanitizer.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Key Architectural Properties</h2>
+      <div class="three">
+        <div class="card"><h3>Eliminates false-positive triage</h3><p>Maintainers are flooded with unverified static and AI-generated alerts. Delivering a concrete reproducing input makes every report immediately actionable.</p></div>
+        <div class="card"><h3>Zero false positives by construction</h3><p>The LLM agent only synthesizes analysis harnesses. An unsound harness can cause a false negative, never a false positive, because concrete replay validates every verdict.</p></div>
+        <div class="card"><h3>Reaches deep program states</h3><p>Scoped symbolic execution uncovers vulnerabilities in mature, continuously fuzzed repositories, including foundational cryptographic libraries and AI inference engines.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Empirical Evaluation</h2>
+      <p class="sub">Results from the SAILOR evaluation. Every reported vulnerability is confirmed via concrete replay on the unmodified binary under a sanitizer.</p>
+      <div class="two">
+        <div class="panel">
+          <p class="chart-title">Confirmed vulnerabilities across 28 C/C++ projects</p>
+          <p class="chart-sub">Total sanitizer-confirmed vulnerabilities per approach</p>
+          <div class="bars" role="img" aria-label="SAILOR confirmed 67 vulnerabilities, an AI coding agent 36, and a fuzzer 5.">
+            <div class="bar-row" title="SAILOR: 67 confirmed"><span class="lab">SAILOR</span><span class="bar-track"><span class="bar" style="width:86%"></span><span class="bar-val">67</span></span></div>
+            <div class="bar-row" title="AI coding agent (Claude Code): 36 confirmed"><span class="lab">AI coding agent (Claude Code)</span><span class="bar-track"><span class="bar quiet" style="width:46.2%"></span><span class="bar-val">36</span></span></div>
+            <div class="bar-row" title="Fuzzer (libFuzzer): 5 confirmed"><span class="lab">Fuzzer (libFuzzer)</span><span class="bar-track"><span class="bar quiet" style="width:6.4%"></span><span class="bar-val">5</span></span></div>
+          </div>
+          <p class="note">55 of SAILOR's 67 confirmed vulnerabilities were missed by both baselines.</p>
+        </div>
+        <div class="panel">
+          <p class="chart-title">Ablation study (123 ground-truth tasks)</p>
+          <p class="chart-sub">Detection rate as static guidance and symbolic feedback are added</p>
+          <div class="bars" role="img" aria-label="An AI agent alone detects 25.2 percent, with static analysis guidance 31.7 percent, and with symbolic execution feedback 61.8 percent.">
+            <div class="bar-row" title="AI agent alone: 25.2%"><span class="lab">AI agent alone</span><span class="bar-track"><span class="bar quiet" style="width:35%"></span><span class="bar-val">25.2%</span></span></div>
+            <div class="bar-row" title="With static analysis guidance: 31.7%"><span class="lab">+ static analysis guidance</span><span class="bar-track"><span class="bar quiet" style="width:44%"></span><span class="bar-val">31.7%</span></span></div>
+            <div class="bar-row" title="With symbolic execution feedback: 61.8%"><span class="lab">+ symbolic execution feedback</span><span class="bar-track"><span class="bar" style="width:86%"></span><span class="bar-val">61.8%</span></span></div>
+          </div>
+          <p class="note">Concrete replay eliminates the 19.1% of raw findings caused by unsound environment models. On the same benchmark, standard CodeQL queries capture 8.9% of known vulnerable sites versus 98.4% for SAILOR's queries.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>The Find, Check, Certify Pipeline</h2>
+      <p class="sub">SAILOR is the first stage of a three-part assurance architecture that escalates verifiable evidence from concrete counterexamples to kernel-checked proofs.</p>
+      <div class="three">
+        <div class="card here"><div class="k">1 · Find</div><h3>SAILOR</h3><div class="q">Is this vulnerability real?</div><p>A concrete reproducing input validated on the unmodified, sanitizer-instrumented binary.</p></div>
+        <div class="card"><div class="k">2 · Check</div><h3>PatchAnalyzer</h3><div class="q">Does this patch fix it safely?</div><p>Exact model counts for fixed, remaining-vulnerable, and non-equivalent inputs under an explicit contract.</p><a class="more" href="patchanalyzer.html">Explore PatchAnalyzer →</a></div>
+        <div class="card"><div class="k">3 · Certify</div><h3>PatchCert</h3><div class="q">Can the verdict be trusted?</div><p>A machine-checkable proof verified by the Lean 4 kernel, removing the analysis toolchain from the TCB.</p><a class="more" href="certify.html">Explore PatchCert →</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 Md Shafiuzzaman, UC Santa Barbara.</div>
+</footer>
+
+<script>
+(function () {
+  var REAL_SLOTS = 10, SHOWN = 16, MAX_K = 16;
+  var $ = function (id) { return document.getElementById(id); };
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var timers = [];
+  var instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash === '#autorun';
+
+  function env() { return document.querySelector('input[name=env]:checked').value; }
+  function modelSlots() { return env() === 'faithful' ? REAL_SLOTS : 8; }
+
+  /* Model of the target loop: one write to tmp[] per tunable term. */
+  function firstBadWrite(terms, slots) {
+    var tunables = 0;
+    for (var i = 0; i < terms; i++) {
+      if (tunables >= slots) return tunables;   /* out-of-bounds write index */
+      tunables++;
+    }
+    return -1;
+  }
+  /* Sequential stand-in for symbolic search: minimal input violating the assertion. */
+  function search(slots) {
+    var paths = [];
+    for (var k = 0; k <= MAX_K; k++) {
+      var bad = firstBadWrite(k, slots) >= 0;
+      paths.push({ k: k, viol: bad });
+      if (bad) return { paths: paths, witness: k };
+    }
+    return { paths: paths, witness: null };
+  }
+
+  function buildSlots() {
+    var html = '';
+    for (var i = 0; i < SHOWN; i++) html += '<div class="slot' + (i >= REAL_SLOTS ? ' out' : '') + '" data-i="' + i + '">' + (i < REAL_SLOTS ? i : '') + '</div>';
+    $('slots').innerHTML = html;
+  }
+  function paint(k) {
+    var cells = $('slots').children;
+    for (var i = 0; i < SHOWN; i++) {
+      cells[i].className = 'slot' + (i >= REAL_SLOTS ? ' out' : '') + (i < k ? (i >= REAL_SLOTS ? ' over' : ' filled') : '');
+    }
+    $('kval').textContent = k;
+    $('k').value = k;
+    var bad = firstBadWrite(k, REAL_SLOTS);
+    $('memStatus').innerHTML = k === 0 ? '0 tunable terms: no buffer writes executed.'
+      : bad < 0 ? '<b>' + k + ' term' + (k > 1 ? 's' : '') + '.</b> All writes remain within bounds. No violation.'
+      : '<b>' + k + ' terms.</b> Write ' + (REAL_SLOTS + 1) + ' exceeds buffer bounds. Stack buffer overflow.';
+  }
+  function animateTo(k, done) {
+    if (instant) { paint(k); if (done) done(); return; }
+    var i = 0;
+    (function tick() {
+      paint(i);
+      if (i >= k) { if (done) done(); return; }
+      i++; timers.push(setTimeout(tick, 90));
+    })();
+  }
+
+  function setStep(n) {
+    steps.forEach(function (s) {
+      var i = +s.dataset.step;
+      s.className = 'step ' + (i < n ? 'done' : i === n ? 'active' : 'pending');
+    });
+  }
+  function reset() {
+    timers.forEach(clearTimeout); timers = [];
+    setStep(0);
+    $('paths').innerHTML = ''; $('witness').textContent = ''; $('replay').textContent = '';
+    $('verdict').className = 'verdict'; $('verdict').innerHTML = '';
+    $('run').disabled = false;
+    paint(0);
+  }
+  function later(ms, fn) { if (instant) fn(); else timers.push(setTimeout(fn, ms)); }
+
+  function run() {
+    reset();
+    $('run').disabled = true;
+    var faithful = env() === 'faithful';
+    var res = search(modelSlots());
+    var w = res.witness;
+
+    setStep(1);
+    later(1400, function () {
+      setStep(2);
+      $('envNote').innerHTML = faithful
+        ? 'Harness compiles and passes validation; the environment model matches the target buffer size (10 slots).'
+        : 'Unsound harness: the synthesized environment model incorrectly assumes an 8-slot buffer instead of 10.';
+    });
+    later(2800, function () {
+      setStep(3);
+      res.paths.forEach(function (p, idx) {
+        later(90 * idx, function () {
+          var el = document.createElement('span');
+          el.className = 'path' + (p.viol ? ' viol' : '');
+          el.textContent = p.k + (p.viol ? ' terms: violation' : ' ok');
+          $('paths').appendChild(el);
+        });
+      });
+      later(90 * res.paths.length + 150, function () {
+        $('witness').innerHTML = 'Counterexample synthesized: conditional policy with <b>' + w + ' tunable terms</b>' + (faithful ? '.' : ' (under the unsound 8-slot assumption).');
+      });
+    });
+    later(2800 + 90 * res.paths.length + 1300, function () {
+      setStep(4);
+      animateTo(w, function () {
+        var crash = firstBadWrite(w, REAL_SLOTS) >= 0;
+        if (crash) {
+          $('replay').innerHTML = '<b>AddressSanitizer: stack-buffer-overflow.</b> Out-of-bounds write at <code>expand.c:3058</code> in <code>discard_tunables</code>.';
+          $('verdict').className = 'verdict show confirmed';
+          $('verdict').innerHTML = '<b>Confirmed vulnerability</b><span>Reported with the reproducing input and AddressSanitizer stack trace.</span>';
+        } else {
+          $('replay').innerHTML = '<b>No violation triggered.</b> With ' + w + ' terms, all writes remain within the actual 10-slot buffer.';
+          $('verdict').className = 'verdict show discarded';
+          $('verdict').innerHTML = '<b>Discarded (false positive eliminated)</b><span>The unsound harness caused a false negative on this run, but concrete replay prevented a false positive.</span>';
+        }
+        steps.forEach(function (s) { s.className = 'step done'; });
+        $('run').disabled = false;
+      });
+    });
+  }
+
+  buildSlots(); reset();
+  $('envNote').textContent = '';
+  $('run').addEventListener('click', run);
+  $('reset').addEventListener('click', reset);
+  $('k').addEventListener('input', function () { timers.forEach(clearTimeout); timers = []; $('run').disabled = false; paint(+this.value); });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=env]'), function (r) { r.addEventListener('change', reset); });
+  if (location.hash === '#autorun' || location.hash === '#autorun-whatif') {
+    if (location.hash === '#autorun-whatif') { document.querySelector('input[value=invented]').checked = true; instant = true; }
+    run();
+  }
+})();
+</script>
+</body>
+</html>

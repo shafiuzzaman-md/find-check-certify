@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PatchCert | Kernel-Checked Patch Certification</title>
+<meta name="description" content="PatchCert decouples untrusted symbolic search from formal verification by emitting proof certificates checked by the minimal Lean 4 kernel, removing the analysis toolchain from the trusted computing base." />
+<meta name="color-scheme" content="light" />
+<style>
+/* SHARED-CSS-START */
+:root {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #7d7c76;
+  --line: #e1dfd8;
+  --code-bg: #15171b;
+  --code-ink: #e8e6df;
+  --code-dim: #8f8d85;
+  --series-1: #2a78d6;   /* blue */
+  --series-2: #eb6834;   /* orange */
+  --series-3: #1baf7a;   /* aqua */
+  --neutral: #e4e3df;
+  --radius: 14px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+.top { position: sticky; top: 0; z-index: 20; background: rgba(246,245,241,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; flex-wrap: wrap; }
+.mark { font-weight: 700; letter-spacing: 0.02em; text-decoration: none; font-size: 0.95rem; }
+.mark span { color: var(--muted); font-weight: 500; }
+.top nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.top nav a { text-decoration: none; font-size: 0.86rem; padding: 6px 12px; border-radius: 999px; color: var(--ink-2); }
+.top nav a:hover { background: var(--neutral); color: var(--ink); }
+.top nav a[aria-current="page"] { background: var(--ink); color: #fff; }
+
+.hero { padding: 56px 0 30px; }
+.eyebrow { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px; }
+h1 { font-size: clamp(2rem, 5.2vw, 3.3rem); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 18px; max-width: 18ch; font-weight: 700; }
+.lede { font-size: 1.14rem; color: var(--ink-2); max-width: 62ch; margin: 0 0 20px; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 0.95rem; font-weight: 600; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--ink); background: var(--surface); color: var(--ink); text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--neutral); }
+.btn.primary { background: var(--ink); color: #fff; }
+.btn.primary:hover { background: #2b2b2b; }
+.btn:focus-visible, select:focus-visible, input:focus-visible, .cand:focus-visible, tr:focus-visible { outline: 3px solid var(--series-1); outline-offset: 2px; }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+
+section.block { padding: 44px 0; border-top: 1px solid var(--line); }
+h2 { font-size: clamp(1.45rem, 3vw, 1.9rem); line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 10px; }
+h3 { font-size: 1.02rem; margin: 0 0 6px; }
+.sub { color: var(--ink-2); max-width: 70ch; margin: 0 0 22px; }
+.note { font-size: 0.84rem; color: var(--muted); max-width: 78ch; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+pre.code { margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 14px 16px; font-family: var(--mono); font-size: 0.8rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+pre.code .dim { color: var(--code-dim); }
+pre.code .hl { background: rgba(235,104,52,0.28); display: inline-block; width: 100%; }
+pre.code .add { background: rgba(27,175,122,0.22); display: inline-block; width: 100%; }
+code { font-family: var(--mono); font-size: 0.9em; }
+
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.card p { margin: 0; color: var(--ink-2); font-size: 0.94rem; }
+.card.here { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.card .k { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.card .q { font-weight: 650; margin: 2px 0 8px; font-size: 1.02rem; color: var(--ink); }
+.card a.more { display: inline-block; margin-top: 12px; font-size: 0.88rem; font-weight: 600; }
+
+footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--muted); font-size: 0.84rem; }
+
+@media (max-width: 820px) {
+  .three { grid-template-columns: 1fr; }
+  .hero { padding-top: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+/* SHARED-CSS-END */
+
+/* ---- Certification demo ---- */
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.preset { font: inherit; font-size: 0.86rem; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.preset:hover { border-color: var(--ink-2); }
+.preset[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.preset:focus-visible, .tab:focus-visible { outline: 3px solid var(--series-1); outline-offset: 2px; }
+.what { margin: 12px 0; font-size: 0.95rem; color: var(--ink-2); min-height: 3em; }
+.bugrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 16px; padding: 12px 14px; border: 1px dashed var(--ink-2); border-radius: 10px; background: var(--surface); font-size: 0.92rem; }
+.bugrow label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.bugrow input { width: 18px; height: 18px; }
+.bugrow span { color: var(--ink-2); }
+
+.cert-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.role { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.claim { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); margin: 10px 0 14px; }
+.claim b { display: block; font-size: 1.02rem; }
+.claim span { font-size: 0.86rem; color: var(--ink-2); }
+.sw { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+.sw.removed { background: var(--series-3); }
+.sw.remaining { background: var(--series-2); }
+.sw.introduced { background: repeating-linear-gradient(45deg, var(--series-2) 0 3px, #8f3410 3px 5px); }
+.sw.divergent { background: var(--series-1); }
+.sw.equivalent { background: var(--neutral); border: 1px solid #c9c8c2; }
+table.t { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+table.t th { text-align: left; font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+table.t td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); }
+table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; padding-right: 0; }
+table.t td.m { font-family: var(--mono); font-size: 0.82rem; white-space: nowrap; }
+table.t input[type=number] { font: inherit; font-family: var(--mono); font-size: 0.86rem; width: 92px; text-align: right; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+table.t input.edited { border-color: var(--series-2); box-shadow: 0 0 0 2px rgba(235,104,52,0.25); }
+.tscroll { overflow-x: auto; }
+.minor { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.linkbtn { font: inherit; font-size: 0.86rem; background: none; border: none; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; }
+h4 { font-size: 0.9rem; margin: 16px 0 6px; }
+
+.checks { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.checks li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 0.9rem; }
+.checks .tag { font-family: var(--mono); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; padding: 2px 0; text-align: center; border-radius: 6px; border: 1px solid var(--line); color: var(--ink-2); background: var(--bg); }
+.checks li.pass .tag { border-color: var(--series-3); color: var(--ink); }
+.checks li.fail { border-color: var(--series-2); }
+.checks li.fail .tag { background: var(--series-2); border-color: var(--series-2); color: #0b0b0b; }
+.checks li.skip { color: var(--muted); }
+.checks small { display: block; color: var(--ink-2); font-size: 0.84rem; margin-top: 2px; }
+.outcome { margin-top: 12px; border: 1px solid var(--line); border-left: 6px solid var(--ink-2); border-radius: 10px; padding: 12px 14px; }
+.outcome b { display: block; font-size: 1.08rem; }
+.outcome span { display: block; font-size: 0.9rem; color: var(--ink-2); margin-top: 2px; }
+.outcome.ok { border-left-color: var(--series-3); }
+.outcome.bad { border-left-color: var(--series-2); }
+details.src { margin-top: 14px; }
+details.src summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+details.src pre.code { margin-top: 10px; font-size: 0.74rem; }
+
+.tabs { display: flex; gap: 6px; margin: 0 0 10px; }
+.tab { font: inherit; font-size: 0.86rem; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.proofmeta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.88rem; margin-top: 12px; }
+.steps3 { counter-reset: ms; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.steps3 .card { counter-increment: ms; }
+.steps3 .card h3::before { content: counter(ms) ". "; color: var(--muted); }
+.trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.trust ul { margin: 8px 0 0; padding-left: 1.1em; color: var(--ink-2); font-size: 0.94rem; }
+
+@media (max-width: 820px) {
+  .cert-grid, .trust, .steps3 { grid-template-columns: 1fr; }
+  .checks li { grid-template-columns: 64px minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="sailor.html">Find <span>·</span> Check <span>·</span> Certify</a>
+    <nav aria-label="Pages">
+      <a href="sailor.html">Find: SAILOR</a>
+      <a href="patchanalyzer.html">Check: PatchAnalyzer</a>
+      <a href="certify.html" aria-current="page">Certify: PatchCert</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Stage 3 of 3 · Certify</p>
+      <h1>Remove the analysis toolchain from the trusted computing base.</h1>
+      <p class="lede">PatchAnalyzer's verdicts depend on a complex, unverified stack: KLEE, SMT solvers, and model counters. PatchCert decouples untrusted symbolic search from formal verification by emitting proof certificates checked by the minimal Lean 4 kernel.</p>
+      <div class="cta">
+        <a class="btn primary" href="#demo">Run interactive demo</a>
+        <a class="btn" href="patchanalyzer.html">Explore Stage 2: PatchAnalyzer</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="demo">
+    <div class="wrap">
+      <h2>Interactive Demo: Independent Certificate Checking</h2>
+      <p class="sub">Continuing the 200-entry table example from PatchAnalyzer: on the left, an untrusted analyzer emits a verdict and a partition certificate. On the right, an independent 40-line checker validates the certificate against the original and patched semantics without trusting the analyzer.</p>
+
+      <div class="presets" id="presets" role="group" aria-label="Select a candidate patch"></div>
+      <p class="what" id="what"></p>
+
+      <div class="bugrow">
+        <label><input type="checkbox" id="bug" /> Inject analyzer soundness bug</label>
+        <span>Simulates a bug in the analyzer that misinterprets <code>&gt;</code> as <code>&gt;=</code>, causing it to emit a false "Complete fix, equivalent" verdict for Patch A.</span>
+      </div>
+
+      <div class="cert-grid">
+        <div class="panel">
+          <p class="role">Untrusted · Analysis Engine</p>
+          <h3>Verdict and Certificate</h3>
+          <div class="claim" id="claim" role="status"></div>
+
+          <h4>Claimed Partition Counts <span style="font-weight:400;color:var(--muted)">(edit to tamper)</span></h4>
+          <table class="t" id="counts" aria-label="Claimed partition counts"></table>
+
+          <h4>Certificate Regions (Input-Domain Partition)</h4>
+          <div class="tscroll"><table class="t" id="regions" aria-label="Certificate regions"></table></div>
+          <div class="minor">
+            <span class="note" style="margin:0">Each region asserts a uniform differential classification over its bounds.</span>
+            <button type="button" class="linkbtn" id="reset">Reset certificate</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <p class="role">Trusted · Proof Checker</p>
+          <h3>Independent Verification</h3>
+          <p class="note" style="margin:0">The checker is agnostic to how the certificate was synthesized. It independently evaluates the original and patched semantics against each claimed region.</p>
+          <ul class="checks" id="checks" aria-live="polite"></ul>
+          <div class="outcome" id="outcome" role="status"></div>
+          <details class="src">
+            <summary>Inspect checker source code</summary>
+            <pre class="code" id="checkersrc" aria-label="Checker source code"></pre>
+          </details>
+        </div>
+      </div>
+
+      <p class="note" style="margin-top:18px">Note: For interactive browser visualization, this checker validates each region by enumerating its finite domain in JavaScript. In PatchCert, the trusted checker is the Lean 4 kernel, which verifies symbolic proof terms deductively without enumerating concrete inputs.</p>
+    </div>
+  </section>
+
+  <section class="block" id="proofs">
+    <div class="wrap">
+      <h2>Machine-Checked Theorems</h2>
+      <p class="sub">For this model, the certificates below are machine-checked in both Lean 4.36.0 and Rocq 9.0. Every theorem embeds its contract assumptions, including the bounded input domain <code>D</code>, directly in the statement.</p>
+      <div class="tabs" role="tablist" aria-label="Proof assistant">
+        <button type="button" class="tab" role="tab" id="tab-lean" aria-selected="true" aria-controls="pane-lean">Lean 4</button>
+        <button type="button" class="tab" role="tab" id="tab-rocq" aria-selected="false" aria-controls="pane-rocq">Rocq</button>
+      </div>
+      <pre class="code" id="pane-lean" role="tabpanel" aria-labelledby="tab-lean"><span class="dim">-- Removal. Under Patch B no input in the domain violates memory safety.</span>
+theorem patchB_removes (num count : Nat) (_ : D num count) :
+    (patchB num count).violates = false
+
+<span class="dim">-- Preservation. Where the original was safe, Patch B returns the same result.</span>
+theorem patchB_preserves (num count : Nat) (_ : D num count)
+    (safe : (original num count).violates = false) :
+    patchB num count = original num count
+
+<span class="dim">-- Patch A is incomplete, and exactly the inputs with num = 200 remain.</span>
+theorem patchA_remaining (num count : Nat) (_ : D num count) :
+    (patchA num count).violates = true ↔ num = 200
+
+<span class="dim">-- Counts: removed, remaining, introduced, divergent, equivalent.</span>
+theorem patchA_counts : tally patchA = ⟨14080, 256, 0, 0, 51200⟩
+theorem patchB_counts : tally patchB = ⟨14336, 0, 0, 0, 51200⟩
+theorem patchD_counts : tally patchD = ⟨14336, 0, 3200, 0, 48000⟩</pre>
+      <pre class="code" id="pane-rocq" role="tabpanel" aria-labelledby="tab-rocq" hidden><span class="dim">(* Removal. Under Patch B no input in the domain violates memory safety. *)</span>
+Theorem patchB_removes : forall num count, D num count -&gt;
+  violates (patchB num count) = false.
+
+<span class="dim">(* Preservation. Where the original was safe, Patch B returns the same result. *)</span>
+Theorem patchB_preserves : forall num count, D num count -&gt;
+  violates (original num count) = false -&gt;
+  patchB num count = original num count.
+
+<span class="dim">(* Patch A is incomplete, and exactly the inputs with num = 200 remain. *)</span>
+Theorem patchA_remaining : forall num count, D num count -&gt;
+  (violates (patchA num count) = true &lt;-&gt; num = 200).
+
+<span class="dim">(* Counts: removed, remaining, introduced, divergent, equivalent. *)</span>
+Theorem patchA_counts : tally patchA = mkTally 14080 256 0 0 51200.
+Theorem patchB_counts : tally patchB = mkTally 14336 0 0 0 51200.
+Theorem patchD_counts : tally patchD = mkTally 14336 0 3200 0 48000.</pre>
+      <div class="proofmeta">
+        <a href="proofs/PatchCert.lean">Full Lean 4 file</a>
+        <a href="proofs/PatchCert.v">Full Rocq file</a>
+        <span style="color:var(--ink-2)">Each file includes the single command required for independent verification.</span>
+      </div>
+      <p class="note" style="margin-top:12px">These artifacts formalize the reference model above, including a machine-checked refutation of the unsound claim that Patch A eliminates all violations. Automatically synthesizing such certificates for real C/C++ patches is the core objective of PatchCert.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Trusted Computing Base (TCB) Reduction</h2>
+      <div class="trust">
+        <div class="card"><div class="k">Uncertified Pipeline</div><h3>Large, unverified TCB</h3><ul><li>LLM agents synthesizing patches and harnesses</li><li>Symbolic execution engine (KLEE)</li><li>SMT solvers (Z3)</li><li>Model counters and differential classification logic</li></ul></div>
+        <div class="card here"><div class="k">With PatchCert</div><h3>Minimal trusted kernel</h3><ul><li>The Lean 4 proof kernel, a small, independently audited type checker</li><li>The explicit theorem statement encoding the security property, input domain, and environment contract</li></ul></div>
+      </div>
+      <p class="note" style="margin-top:14px">The AI agents and program-analysis tools remain fast and untrusted. Any soundness bug in the analysis toolchain causes proof checking to fail, rejecting the invalid verdict before deployment.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Technical Motivation</h2>
+      <div class="three">
+        <div class="card"><h3>Auditable assurance for AI code</h3><p>As coding agents generate security patches at scale, independently checkable proof certificates replace vendor trust with verifiable, machine-checked artifacts.</p></div>
+        <div class="card"><h3>Bridging proof-producing analysis and counting</h3><p>Prior work certifies single-program symbolic execution or model counts in isolation. PatchCert unifies both for relational, quantitative patch verification.</p></div>
+        <div class="card"><h3>Built on an existing benchmark</h3><p>PatchAnalyzer provides the 292-patch corpus, formal contracts, and differential partitions, allowing PatchCert to layer proof generation directly onto an operational pipeline.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Execution Roadmap</h2>
+      <p class="sub">PatchCert is the next milestone in the Find, Check, Certify architecture, targeting end-to-end Lean 4 certification across the 292-patch benchmark.</p>
+      <div class="steps3">
+        <div class="card"><h3>Semantics &amp; Coverage</h3><p>Formalize the target spatial memory-safety fragment in Lean 4 and measure coverage across the 292-patch benchmark.</p></div>
+        <div class="card"><h3>Qualitative Certificates</h3><p>Emit kernel-checked proofs of violation elimination and semantic equivalence for complete fixes in the covered fragment.</p></div>
+        <div class="card"><h3>Quantitative Counts</h3><p>Certify exact model counts for remaining-vulnerable and non-equivalent inputs on incomplete or divergent patches.</p></div>
+        <div class="card"><h3>End-to-End Audit</h3><p>Benchmark proof-checking overhead across the full corpus and evaluate whether certification uncovers soundness bugs in the analysis stack.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>The Find, Check, Certify Pipeline</h2>
+      <p class="sub">PatchCert is the third stage of a three-part assurance architecture that escalates verifiable evidence from concrete counterexamples to kernel-checked proofs.</p>
+      <div class="three">
+        <div class="card"><div class="k">1 · Find</div><h3>SAILOR</h3><div class="q">Is this vulnerability real?</div><p>A concrete reproducing input validated on the unmodified, sanitizer-instrumented binary.</p><a class="more" href="sailor.html">Explore SAILOR →</a></div>
+        <div class="card"><div class="k">2 · Check</div><h3>PatchAnalyzer</h3><div class="q">Does this patch fix it safely?</div><p>Exact model counts for fixed, remaining-vulnerable, and non-equivalent inputs under an explicit contract.</p><a class="more" href="patchanalyzer.html">Explore PatchAnalyzer →</a></div>
+        <div class="card here"><div class="k">3 · Certify</div><h3>PatchCert</h3><div class="q">Can the verdict be trusted?</div><p>A machine-checkable proof verified by the Lean 4 kernel, removing the analysis toolchain from the TCB.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 Md Shafiuzzaman, UC Santa Barbara.</div>
+</footer>
+
+<script>
+/* CORE-START */
+var XREF_SIZE = 200, SEEN_SIZE = 240;
+var V_READ = -1, E_EMPTY = -2, E_RANGE = -3, V_WRITE = -4;
+var CLASSES = ['removed', 'remaining', 'introduced', 'divergent', 'equivalent'];
+
+/* Reference vulnerable and patched functions matching PatchAnalyzer. */
+function original(num, count) {
+  if (num >= XREF_SIZE) return V_READ;
+  if (count === 0) return E_EMPTY;
+  return num * 16 + count;
+}
+function patched(p, num, count) {
+  if (p.rejectAll) return E_RANGE;
+  if (p.guard) {
+    var g = p.guard;
+    if ((g.op === '>' ? num > g.bound : num >= g.bound) || (g.merge && count === 0)) return E_RANGE;
+  }
+  if (p.seen && count >= SEEN_SIZE) return V_WRITE;
+  return original(num, count);
+}
+function isViolation(r) { return r === V_READ || r === V_WRITE; }
+
+/* ---------- Trusted Proof Checker (displayed on page) ---------- */
+function classOf(before, after) {
+  if (isViolation(before)) return isViolation(after) ? 'remaining' : 'removed';
+  if (isViolation(after)) return 'introduced';
+  return before === after ? 'equivalent' : 'divergent';
+}
+function checkCertificate(cert, runOriginal, runPatched) {
+  var covered = new Uint8Array(65536), total = {}, i, num, count;
+  CLASSES.forEach(function (k) { total[k] = 0; });
+
+  /* 1. Partition completeness and disjointness over the input domain. */
+  for (i = 0; i < cert.regions.length; i++) {
+    var r = cert.regions[i];
+    for (num = r.num[0]; num <= r.num[1]; num++)
+      for (count = r.count[0]; count <= r.count[1]; count++) {
+        if (covered[count * 256 + num]) return { ok: false, step: 1, why: 'overlap', num: num, count: count };
+        covered[count * 256 + num] = 1;
+      }
+  }
+  for (i = 0; i < 65536; i++)
+    if (!covered[i]) return { ok: false, step: 1, why: 'gap', num: i % 256, count: i >> 8 };
+
+  /* 2. Regional semantic soundness against original and patched functions. */
+  for (i = 0; i < cert.regions.length; i++) {
+    r = cert.regions[i];
+    for (num = r.num[0]; num <= r.num[1]; num++)
+      for (count = r.count[0]; count <= r.count[1]; count++) {
+        var actual = classOf(runOriginal(num, count), runPatched(num, count));
+        if (actual !== r.cls) return { ok: false, step: 2, num: num, count: count, claimed: r.cls, actual: actual };
+        total[actual]++;
+      }
+  }
+
+  /* 3. Cardinality consistency between claimed counts and partition regions. */
+  for (i = 0; i < CLASSES.length; i++)
+    if (cert.counts[CLASSES[i]] !== total[CLASSES[i]])
+      return { ok: false, step: 3, cls: CLASSES[i], claimed: cert.counts[CLASSES[i]], actual: total[CLASSES[i]] };
+
+  /* 4. Verdict entailment from verified partition counts. */
+  var verdict = verdictOf(cert.counts);
+  if (cert.verdict !== verdict) return { ok: false, step: 4, claimed: cert.verdict, actual: verdict };
+  return { ok: true };
+}
+function verdictOf(c) {
+  if (c.remaining > 0 || c.introduced > 0) return 'Incomplete fix';
+  return c.divergent > 0 ? 'Complete fix, non-equivalent' : 'Complete fix, equivalent';
+}
+
+/* ---------- Untrusted Analysis Engine ---------- */
+/* Simulated soundness bug: misinterprets > as >=. */
+function analyzerView(p, buggy) {
+  if (!buggy || !p.guard || p.guard.op !== '>') return p;
+  return { guard: { op: '>=', bound: p.guard.bound, merge: p.guard.merge }, seen: p.seen, rejectAll: p.rejectAll };
+}
+function emitCertificate(p, buggy) {
+  var view = analyzerView(p, buggy), cols = [], num, count;
+  for (num = 0; num < 256; num++) {
+    var runs = [], start = 0, cur = classOf(original(num, 0), patched(view, num, 0));
+    for (count = 1; count <= 256; count++) {
+      var c = count < 256 ? classOf(original(num, count), patched(view, num, count)) : null;
+      if (c !== cur) { runs.push({ count: [start, count - 1], cls: cur }); start = count; cur = c; }
+    }
+    cols.push(runs);
+  }
+  var regions = [], key = function (runs) { return JSON.stringify(runs); }, from = 0;
+  for (num = 1; num <= 256; num++)
+    if (num === 256 || key(cols[num]) !== key(cols[from])) {
+      cols[from].forEach(function (r) { regions.push({ num: [from, num - 1], count: r.count, cls: r.cls }); });
+      from = num;
+    }
+  var counts = {};
+  CLASSES.forEach(function (k) { counts[k] = 0; });
+  regions.forEach(function (r) { counts[r.cls] += (r.num[1] - r.num[0] + 1) * (r.count[1] - r.count[0] + 1); });
+  return { regions: regions, counts: counts, verdict: verdictOf(counts) };
+}
+var PRESETS = [
+  { id: 'A', name: 'Patch A', tag: 'off-by-one', patch: { guard: { op: '>', bound: XREF_SIZE } },
+    what: 'Rejects indices strictly greater than 200 but admits num == 200. A sound analysis reports 256 remaining-vulnerable inputs. Enable the analyzer bug to observe the checker reject the unsound verdict.' },
+  { id: 'B', name: 'Patch B', tag: 'exact bound', patch: { guard: { op: '>=', bound: XREF_SIZE } },
+    what: 'Rejects exactly the out-of-bounds indices. The analyzer claims a complete, semantically equivalent fix. Edit any partition count to test tamper detection.' },
+  { id: 'C', name: 'Patch C', tag: 'merged guard', patch: { guard: { op: '>=', bound: XREF_SIZE, merge: true } },
+    what: 'Merges the empty-count check into the bounds guard. The analyzer claims a complete fix with 200 non-equivalent safe inputs.' },
+  { id: 'D', name: 'Patch D', tag: 'auxiliary buffer', patch: { guard: { op: '>=', bound: XREF_SIZE }, seen: true },
+    what: 'Applies the correct bounds check, then writes to a 240-byte buffer indexed by count. The analyzer reports 3,200 newly introduced violations.' },
+  { id: 'E', name: 'Patch E', tag: 'over-restrictive', patch: { rejectAll: true },
+    what: 'Unconditionally returns an error for all inputs. The analyzer reports a complete fix with 0% semantic equivalence.' }
+];
+/* CORE-END */
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var LABEL = { removed: 'Fixed', remaining: 'Remaining-vulnerable', introduced: 'Newly introduced', divergent: 'Non-equivalent', equivalent: 'Equivalent' };
+  var fmt = function (n) { return n.toLocaleString('en-US'); };
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var current = 'A', cert = null, honest = null;
+
+  function row() { return PRESETS.filter(function (r) { return r.id === current; })[0]; }
+  function describe(r) {
+    return r === V_READ ? 'out-of-bounds read on xref' : r === V_WRITE ? 'out-of-bounds write on seen' : r === E_EMPTY ? 'returns ERR_EMPTY' : r === E_RANGE ? 'returns ERR_RANGE' : 'returns ' + r;
+  }
+  function range(a) { return a[0] === a[1] ? String(a[0]) : a[0] + ' to ' + a[1]; }
+
+  function regenerate() {
+    cert = emitCertificate(row().patch, $('bug').checked);
+    honest = JSON.parse(JSON.stringify(cert.counts));
+    render();
+  }
+
+  function render() {
+    var p = row().patch;
+    Array.prototype.forEach.call($('presets').children, function (b) { b.setAttribute('aria-pressed', b.dataset.id === current ? 'true' : 'false'); });
+    $('what').textContent = row().what + ($('bug').checked && !(p.guard && p.guard.op === '>') ? ' The injected bug does not affect this candidate because it contains no > comparison. Select Patch A to trigger it.' : '');
+
+    $('claim').innerHTML = '<b>Claimed verdict: ' + esc(cert.verdict) + '</b><span>' +
+      (cert.counts.remaining === 0 ? 'Zero' : fmt(cert.counts.remaining)) + ' of ' + fmt(cert.counts.removed + cert.counts.remaining) + ' vulnerable inputs remain unpatched, according to the analyzer.</span>';
+
+    $('counts').innerHTML = CLASSES.map(function (k) {
+      return '<tr><td style="width:22px"><i class="sw ' + k + '"></i></td><td><label for="c-' + k + '">' + LABEL[k] + '</label></td><td class="n"><input type="number" min="0" max="65536" id="c-' + k + '" data-k="' + k + '" value="' + cert.counts[k] + '" class="' + (cert.counts[k] !== honest[k] ? 'edited' : '') + '" /></td></tr>';
+    }).join('');
+
+    $('regions').innerHTML = '<thead><tr><th>num</th><th>count</th><th>Claimed class</th><th class="n">Cardinality</th></tr></thead><tbody>' +
+      cert.regions.map(function (r) {
+        return '<tr><td class="m">' + range(r.num) + '</td><td class="m">' + range(r.count) + '</td><td><i class="sw ' + r.cls + '"></i> ' + LABEL[r.cls] + '</td><td class="n m">' + fmt((r.num[1] - r.num[0] + 1) * (r.count[1] - r.count[0] + 1)) + '</td></tr>';
+      }).join('') + '</tbody>';
+
+    renderCheck(p);
+  }
+
+  function renderCheck(p) {
+    var res = checkCertificate(cert, original, function (n, c) { return patched(p, n, c); });
+    var names = ['Partition covers the input domain completely and disjointly', 'Every input in each region satisfies its claimed classification', 'Claimed counts match the cardinalities of the verified regions', 'Claimed verdict is entailed by the verified counts'];
+    var detail = '';
+    if (!res.ok) {
+      if (res.step === 1) detail = res.why === 'gap' ? 'Uncovered input at num = ' + res.num + ', count = ' + res.count + '.' : 'Overlapping regions at num = ' + res.num + ', count = ' + res.count + '.';
+      if (res.step === 2) detail = 'Counterexample at <b>num = ' + res.num + ', count = ' + res.count + '</b>. Certificate claims "' + LABEL[res.claimed] + '", but pre-patch execution yields ' + describe(original(res.num, res.count)) + ' and post-patch yields ' + describe(patched(p, res.num, res.count)) + ' ("' + LABEL[res.actual] + '").';
+      if (res.step === 3) detail = 'Certificate claims ' + fmt(res.claimed) + ' for "' + LABEL[res.cls] + '", whereas verified regions sum to ' + fmt(res.actual) + '.';
+      if (res.step === 4) detail = 'Verified counts entail "' + esc(res.actual) + '".';
+    }
+    $('checks').innerHTML = names.map(function (n, i) {
+      var st = res.ok || i + 1 < res.step ? 'pass' : i + 1 === res.step ? 'fail' : 'skip';
+      return '<li class="' + st + '"><span class="tag">' + (st === 'pass' ? 'PASS' : st === 'fail' ? 'FAIL' : 'SKIP') + '</span><span>' + n + (st === 'fail' ? '<small>' + detail + '</small>' : '') + '</span></li>';
+    }).join('');
+    var o = $('outcome');
+    if (res.ok) {
+      o.className = 'outcome ok';
+      o.innerHTML = '<b>Certificate accepted</b><span>The verdict "' + esc(cert.verdict) + '" is independently verified across all 65,536 inputs without trusting the analyzer.</span>';
+    } else {
+      o.className = 'outcome bad';
+      o.innerHTML = '<b>Certificate rejected</b><span>The verdict "' + esc(cert.verdict) + '" failed verification. ' +
+        (res.step === 2 ? 'The analyzer emitted an unsound claim, and the checker produced a concrete counterexample.' : 'The certificate does not entail the claimed verdict.') + '</span>';
+    }
+  }
+
+  $('presets').innerHTML = PRESETS.map(function (r) { return '<button type="button" class="preset" data-id="' + r.id + '">' + r.name + ' · ' + r.tag + '</button>'; }).join('');
+  $('presets').addEventListener('click', function (e) { var b = e.target.closest('.preset'); if (b) { current = b.dataset.id; regenerate(); } });
+  $('bug').addEventListener('change', regenerate);
+  $('reset').addEventListener('click', function () { $('bug').checked = false; regenerate(); });
+  $('counts').addEventListener('change', function (e) {
+    var k = e.target.dataset.k; if (!k) return;
+    cert.counts[k] = Math.max(0, Math.min(65536, parseInt(e.target.value, 10) || 0));
+    render();
+    var el = $('c-' + k); if (el) el.focus();
+  });
+  $('checkersrc').textContent = [classOf, checkCertificate, verdictOf].map(String).join('\n\n');
+
+  var tabs = [['tab-lean', 'pane-lean'], ['tab-rocq', 'pane-rocq']];
+  tabs.forEach(function (t) {
+    $(t[0]).addEventListener('click', function () {
+      tabs.forEach(function (u) { $(u[0]).setAttribute('aria-selected', u === t ? 'true' : 'false'); $(u[1]).hidden = u !== t; });
+    });
+  });
+
+  var h = location.hash.replace('#', '').toUpperCase();
+  if (h === 'BUG') { current = 'A'; $('bug').checked = true; }
+  else if (PRESETS.some(function (r) { return r.id === h; })) current = h;
+  regenerate();
+})();
+</script>
+</body>
+</html>

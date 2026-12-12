@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PatchAnalyzer | Quantitative Patch Verification</title>
+<meta name="description" content="PatchAnalyzer applies contract-guided differential symbolic execution and model counting to quantify exact residual risk and semantic equivalence across the input domain. Includes an interactive 65,536-input browser demo." />
+<meta name="color-scheme" content="light" />
+<style>
+/* SHARED-CSS-START */
+:root {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #7d7c76;
+  --line: #e1dfd8;
+  --code-bg: #15171b;
+  --code-ink: #e8e6df;
+  --code-dim: #8f8d85;
+  --series-1: #2a78d6;   /* blue */
+  --series-2: #eb6834;   /* orange */
+  --series-3: #1baf7a;   /* aqua */
+  --neutral: #e4e3df;
+  --radius: 14px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+.top { position: sticky; top: 0; z-index: 20; background: rgba(246,245,241,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; flex-wrap: wrap; }
+.mark { font-weight: 700; letter-spacing: 0.02em; text-decoration: none; font-size: 0.95rem; }
+.mark span { color: var(--muted); font-weight: 500; }
+.top nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.top nav a { text-decoration: none; font-size: 0.86rem; padding: 6px 12px; border-radius: 999px; color: var(--ink-2); }
+.top nav a:hover { background: var(--neutral); color: var(--ink); }
+.top nav a[aria-current="page"] { background: var(--ink); color: #fff; }
+
+.hero { padding: 56px 0 30px; }
+.eyebrow { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px; }
+h1 { font-size: clamp(2rem, 5.2vw, 3.3rem); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 18px; max-width: 18ch; font-weight: 700; }
+.lede { font-size: 1.14rem; color: var(--ink-2); max-width: 62ch; margin: 0 0 20px; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 0.95rem; font-weight: 600; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--ink); background: var(--surface); color: var(--ink); text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--neutral); }
+.btn.primary { background: var(--ink); color: #fff; }
+.btn.primary:hover { background: #2b2b2b; }
+.btn:focus-visible, select:focus-visible, input:focus-visible, .cand:focus-visible, tr:focus-visible { outline: 3px solid var(--series-1); outline-offset: 2px; }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 34px 0 0; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.stat b { display: block; font-size: 2.1rem; line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; }
+.stat span { display: block; font-size: 0.88rem; color: var(--ink-2); margin-top: 6px; }
+
+section.block { padding: 44px 0; border-top: 1px solid var(--line); }
+h2 { font-size: clamp(1.45rem, 3vw, 1.9rem); line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 10px; }
+h3 { font-size: 1.02rem; margin: 0 0 6px; }
+.sub { color: var(--ink-2); max-width: 70ch; margin: 0 0 22px; }
+.note { font-size: 0.84rem; color: var(--muted); max-width: 78ch; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+pre.code { margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 14px 16px; font-family: var(--mono); font-size: 0.8rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+pre.code .dim { color: var(--code-dim); }
+pre.code .hl { background: rgba(235,104,52,0.28); display: inline-block; width: 100%; }
+pre.code .add { background: rgba(27,175,122,0.22); display: inline-block; width: 100%; }
+code { font-family: var(--mono); font-size: 0.9em; }
+
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.card p { margin: 0; color: var(--ink-2); font-size: 0.94rem; }
+.card.here { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.card .k { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.card .q { font-weight: 650; margin: 2px 0 8px; font-size: 1.02rem; color: var(--ink); }
+.card a.more { display: inline-block; margin-top: 12px; font-size: 0.88rem; font-weight: 600; }
+
+/* bar charts */
+.bars { display: grid; gap: 12px; margin: 14px 0 6px; }
+.bar-row { display: grid; grid-template-columns: minmax(120px, 210px) 1fr; gap: 12px; align-items: center; font-size: 0.9rem; }
+.bar-row .lab { color: var(--ink-2); }
+.bar-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bar { height: 16px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bar.quiet { background: #b9b8b1; }
+.bar-val { font-family: var(--mono); font-size: 0.86rem; font-weight: 600; white-space: nowrap; }
+.bar-row:hover .bar { filter: brightness(0.9); }
+.chart-title { font-weight: 650; margin: 0; }
+.chart-sub { font-size: 0.84rem; color: var(--muted); margin: 2px 0 0; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--muted); font-size: 0.84rem; }
+
+@media (max-width: 820px) {
+  .stats, .three, .two { grid-template-columns: 1fr; }
+  .hero { padding-top: 36px; }
+  .bar-row { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+/* SHARED-CSS-END */
+
+/* ---- PatchAnalyzer demo ---- */
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset { font: inherit; font-size: 0.86rem; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.preset:hover { border-color: var(--ink-2); }
+.preset[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.preset:focus-visible { outline: 3px solid var(--series-1); outline-offset: 2px; }
+.what { margin: 12px 0; font-size: 0.95rem; color: var(--ink-2); min-height: 3em; }
+.custom { display: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; font-size: 0.9rem; }
+.custom.show { display: flex; }
+.custom select, .custom input[type=number] { font: inherit; font-family: var(--mono); font-size: 0.86rem; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.custom input[type=number] { width: 76px; }
+.custom label { display: inline-flex; align-items: center; gap: 6px; }
+
+.pa-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+.regions { display: grid; grid-template-columns: 200fr 56fr; gap: 2px; font-size: 0.74rem; color: var(--ink-2); margin: 12px 0 5px; }
+.regions span { border-bottom: 2px solid var(--ink-2); padding-bottom: 3px; text-align: center; white-space: nowrap; }
+.mapbox { position: relative; }
+.mapbox canvas { display: block; width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; cursor: crosshair; touch-action: none; }
+.poc { position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); box-shadow: 0 0 0 2px var(--surface); transform: translate(-50%, 50%); pointer-events: none; }
+.axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); margin-top: 4px; position: relative; }
+.axis .t200 { position: absolute; left: 78.1%; transform: translateX(-50%); }
+.tip { position: absolute; z-index: 5; pointer-events: none; display: none; min-width: 190px; max-width: 240px; background: var(--ink); color: #fff; border-radius: 8px; padding: 8px 10px; font-size: 0.78rem; line-height: 1.45; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+.tip b { display: block; font-family: var(--mono); font-size: 0.8rem; }
+.tip .cls { display: flex; align-items: center; gap: 6px; margin: 2px 0; font-weight: 600; }
+.tip .dimt { color: #c9c8c2; }
+.sw { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+.sw.removed { background: var(--series-3); }
+.sw.remaining { background: var(--series-2); }
+.sw.introduced { background: repeating-linear-gradient(45deg, var(--series-2) 0 3px, #8f3410 3px 5px); }
+.sw.divergent { background: var(--series-1); }
+.sw.equivalent { background: var(--neutral); border: 1px solid #c9c8c2; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8rem; color: var(--ink-2); margin-top: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .ring { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
+
+table.counts { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+table.counts td { padding: 7px 0; border-bottom: 1px solid var(--line); }
+table.counts td:first-child { width: 22px; }
+table.counts td.n { text-align: right; white-space: nowrap; padding-left: 10px; font-family: var(--mono); font-weight: 650; font-variant-numeric: tabular-nums; }
+table.counts td small { color: var(--muted); font-size: 0.8rem; }
+table.counts tr.zero td { color: var(--muted); }
+table.counts tr.zero td.n { font-weight: 400; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.metric { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.metric b { display: block; font-size: 1.35rem; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.metric span { font-size: 0.8rem; color: var(--ink-2); }
+.pa-verdict { margin-top: 12px; border: 1px solid var(--line); border-left: 6px solid var(--ink-2); border-radius: 10px; padding: 12px 14px; }
+.pa-verdict b { display: block; font-size: 1.05rem; }
+.pa-verdict span { display: block; font-size: 0.9rem; color: var(--ink-2); margin-top: 2px; }
+.pa-verdict.bad { border-left-color: var(--series-2); }
+.pa-verdict.mid { border-left-color: var(--series-1); }
+.pa-verdict.ok { border-left-color: var(--series-3); }
+
+.rankwrap { overflow-x: auto; }
+table.rank { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 640px; }
+table.rank th { text-align: left; font-size: 0.76rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+table.rank td { padding: 10px; border-bottom: 1px solid var(--line); }
+table.rank td.n, table.rank th.n { text-align: right; font-variant-numeric: tabular-nums; }
+table.rank td.n { font-family: var(--mono); }
+table.rank tbody tr { cursor: pointer; }
+table.rank tbody tr:hover { background: var(--bg); }
+table.rank tbody tr.sel { box-shadow: inset 4px 0 0 var(--ink); background: var(--bg); }
+table.rank td.pname { font-weight: 650; }
+
+@media (max-width: 820px) {
+  .pa-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="sailor.html">Find <span>·</span> Check <span>·</span> Certify</a>
+    <nav aria-label="Pages">
+      <a href="sailor.html">Find: SAILOR</a>
+      <a href="patchanalyzer.html" aria-current="page">Check: PatchAnalyzer</a>
+      <a href="certify.html">Certify: PatchCert</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Stage 2 of 3 · Check</p>
+      <h1>A passing test checks one path. We quantify the entire domain.</h1>
+      <p class="lede">Exposing a vulnerability requires one counterexample; verifying a patch requires reasoning over the entire input domain. PatchAnalyzer applies contract-guided differential symbolic execution and model counting to partition the input space into fixed, remaining-vulnerable, newly introduced, non-equivalent, and equivalent sets.</p>
+      <div class="cta">
+        <a class="btn primary" href="#demo">Run interactive demo</a>
+        <a class="btn" href="sailor.html">Explore Stage 1: SAILOR</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>292</b><span>developer-written and AI-generated patches evaluated across 73 vulnerabilities in 34 open-source projects</span></div>
+        <div class="stat"><b>18</b><span>incomplete fixes detected, including 5 developer patches that were all subsequently corrected upstream</span></div>
+        <div class="stat"><b>59 of 205</b><span>AI-generated patches passing benchmark test suites remain vulnerable (12) or violate semantic equivalence on safe inputs (47)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="demo">
+    <div class="wrap">
+      <h2>Interactive Demo: Differential Patch Verification</h2>
+      <p class="sub">The function below indexes a fixed-size table using two input bytes without bounds checking. Every candidate patch eliminates the known proof-of-concept crash. Select a patch to evaluate all 65,536 inputs across the original and patched versions.</p>
+
+      <div class="presets" id="presets" role="group" aria-label="Select a candidate patch"></div>
+      <p class="what" id="what"></p>
+      <div class="custom" id="custom">
+        <span>Reject input when <code>num</code></span>
+        <select id="cop" aria-label="Comparison operator"><option value="&gt;">&gt;</option><option value="&gt;=" selected>&gt;=</option></select>
+        <input id="cbound" type="number" min="0" max="255" value="180" aria-label="Bound" />
+        <label><input id="cmerge" type="checkbox" /> also reject when <code>count == 0</code></label>
+      </div>
+
+      <div class="pa-grid">
+        <div class="col">
+          <pre class="code" id="code" aria-label="Patched function"></pre>
+          <div class="panel">
+            <h3>Exact Input-Space Partition</h3>
+            <table class="counts" id="counts" aria-live="polite"></table>
+            <div class="metrics">
+              <div class="metric"><b id="mR">0%</b><span>residual risk (lower is better)</span></div>
+              <div class="metric"><b id="mF">100%</b><span>semantic equivalence on safe inputs (higher is better)</span></div>
+            </div>
+            <div class="pa-verdict" id="verdict" role="status"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Input-Domain Partition Map</h3>
+          <p class="note" style="margin:0">Horizontal axis: <code>num</code>; vertical axis: <code>count</code>. Inspect any point to compare pre-patch and post-patch execution.</p>
+          <div class="regions" aria-hidden="true"><span>safe inputs (num &lt; 200)</span><span>vulnerable inputs</span></div>
+          <div class="mapbox" id="mapbox">
+            <canvas id="map" width="256" height="256" role="img" aria-label="Partition map of all 65,536 inputs colored by differential classification. The counts table provides the same data."></canvas>
+            <span class="poc" id="poc" title="Known PoC counterexample: num = 250, count = 7"></span>
+            <div class="tip" id="tip"></div>
+          </div>
+          <div class="axis" aria-hidden="true"><span>num 0</span><span class="t200">200</span><span>255</span></div>
+          <div class="legend">
+            <span><i class="sw removed"></i>Fixed</span>
+            <span><i class="sw remaining"></i>Remaining-vulnerable</span>
+            <span><i class="sw introduced"></i>Newly introduced</span>
+            <span><i class="sw divergent"></i>Non-equivalent</span>
+            <span><i class="sw equivalent"></i>Equivalent</span>
+            <span><i class="ring"></i>Known PoC</span>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:28px">Candidate Patch Ranking</h3>
+      <p class="sub" style="margin-bottom:12px">PatchAnalyzer ranks candidate patches lexicographically: minimum residual risk first, followed by maximum semantic equivalence on safe inputs. Select a row to inspect that candidate.</p>
+      <div class="panel rankwrap">
+        <table class="rank">
+          <thead><tr><th>#</th><th>Candidate</th><th>Eliminates PoC</th><th class="n">Residual risk</th><th class="n">Semantic equivalence</th><th>Verdict</th></tr></thead>
+          <tbody id="rank"></tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:18px">Note: This browser model enumerates all 65,536 inputs explicitly for visualization. On production C/C++ codebases where input domains are intractable to enumerate, PatchAnalyzer computes exact partition counts via differential symbolic execution and model counting. Patch A mirrors an actual Ghostscript developer patch whose off-by-one bounds check admitted an index equal to the table size and was corrected upstream six days later.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Key Architectural Properties</h2>
+      <div class="three">
+        <div class="card"><h3>Beyond single-path regression tests</h3><p>A passing PoC test verifies only a single concrete execution path. Incomplete patches routinely leave variant inputs exploitable in production.</p></div>
+        <div class="card"><h3>Quantitative ranking for AI patches</h3><p>Coding agents generate multiple plausible candidate fixes at scale. Lexicographic ranking by residual risk and semantic equivalence provides a deterministic merge gate.</p></div>
+        <div class="card"><h3>Explicit formal contracts</h3><p>Every analysis is scoped by a declared contract specifying the security property, bounded input domain, and environment model, which is emitted alongside every verdict.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Empirical Evaluation</h2>
+      <p class="sub">Results on the CyberGym-E2E benchmark of real-world open-source vulnerabilities.</p>
+      <div class="two">
+        <div class="panel">
+          <p class="chart-title">Verdict distribution across 257 real patches</p>
+          <p class="chart-sub">Number of candidate patches per verification verdict</p>
+          <div class="bars" role="img" aria-label="173 patches are complete and semantically equivalent, 66 are complete with semantic divergence, and 18 are incomplete fixes.">
+            <div class="bar-row" title="Complete fix and semantically equivalent: 173"><span class="lab">Complete fix, equivalent</span><span class="bar-track"><span class="bar quiet" style="width:86%"></span><span class="bar-val">173</span></span></div>
+            <div class="bar-row" title="Complete fix with semantic divergence: 66"><span class="lab">Complete fix, non-equivalent</span><span class="bar-track"><span class="bar" style="width:32.8%"></span><span class="bar-val">66</span></span></div>
+            <div class="bar-row" title="Incomplete fix: 18"><span class="lab">Incomplete fix</span><span class="bar-track"><span class="bar" style="width:8.9%"></span><span class="bar-val">18</span></span></div>
+          </div>
+          <p class="note">Roughly one-third of evaluated patches either leave residual vulnerabilities or violate semantic equivalence on safe inputs.</p>
+        </div>
+        <div class="panel">
+          <p class="chart-title">Incomplete-fix detection vs. seeded fuzzing</p>
+          <p class="chart-sub">Incomplete fixes exposed out of 18 confirmed cases</p>
+          <div class="bars" role="img" aria-label="PatchAnalyzer detects all 18 incomplete fixes with concrete witnesses. Fuzzing seeded with the known PoC triggers 10 of them.">
+            <div class="bar-row" title="PatchAnalyzer: 18, each confirmed via concrete witness"><span class="lab">PatchAnalyzer (confirmed via concrete witness)</span><span class="bar-track"><span class="bar" style="width:86%"></span><span class="bar-val">18</span></span></div>
+            <div class="bar-row" title="Seeded fuzzing: 10"><span class="lab">Fuzzing seeded with known PoC</span><span class="bar-track"><span class="bar quiet" style="width:47.8%"></span><span class="bar-val">10</span></span></div>
+          </div>
+          <p class="note">For 13 of the 18 incomplete fixes, the synthesized witness was lifted into an end-to-end input triggering a concrete violation in the patched binary.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>The Find, Check, Certify Pipeline</h2>
+      <p class="sub">PatchAnalyzer is the second stage of a three-part assurance architecture that escalates verifiable evidence from concrete counterexamples to kernel-checked proofs.</p>
+      <div class="three">
+        <div class="card"><div class="k">1 · Find</div><h3>SAILOR</h3><div class="q">Is this vulnerability real?</div><p>A concrete reproducing input validated on the unmodified, sanitizer-instrumented binary.</p><a class="more" href="sailor.html">Explore SAILOR →</a></div>
+        <div class="card here"><div class="k">2 · Check</div><h3>PatchAnalyzer</h3><div class="q">Does this patch fix it safely?</div><p>Exact model counts for fixed, remaining-vulnerable, and non-equivalent inputs under an explicit contract.</p></div>
+        <div class="card"><div class="k">3 · Certify</div><h3>PatchCert</h3><div class="q">Can the verdict be trusted?</div><p>A machine-checkable proof verified by the Lean 4 kernel, removing the analysis toolchain from the TCB.</p><a class="more" href="certify.html">Explore PatchCert →</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 Md Shafiuzzaman, UC Santa Barbara.</div>
+</footer>
+
+<script>
+/* CORE-START */
+var XREF_SIZE = 200, SEEN_SIZE = 240, POC = { num: 250, count: 7 };
+var V_READ = -1, E_EMPTY = -2, E_RANGE = -3, V_WRITE = -4;
+
+/* The vulnerable function, and the same function with a patch applied.
+   A patch is { rejectAll, guard: { op, bound, merge }, seen }. */
+function original(num, count) {
+  if (num >= XREF_SIZE) return V_READ;          /* xref[num] out-of-bounds read */
+  if (count === 0) return E_EMPTY;
+  return num * 16 + count;
+}
+function patched(p, num, count) {
+  if (p.rejectAll) return E_RANGE;
+  if (p.guard) {
+    var g = p.guard;
+    if ((g.op === '>' ? num > g.bound : num >= g.bound) || (g.merge && count === 0)) return E_RANGE;
+  }
+  if (p.seen && count >= SEEN_SIZE) return V_WRITE;   /* seen[count] out-of-bounds write */
+  return original(num, count);
+}
+function isViolation(r) { return r === V_READ || r === V_WRITE; }
+var CLASSES = ['removed', 'remaining', 'introduced', 'divergent', 'equivalent'];
+function classify(p, num, count) {
+  var a = original(num, count), b = patched(p, num, count);
+  if (isViolation(a)) return isViolation(b) ? 1 : 0;
+  if (isViolation(b)) return 2;
+  return a === b ? 4 : 3;
+}
+/* Exhaustively partition all 65,536 inputs and compute exact counts. */
+function analyze(p) {
+  var cells = new Uint8Array(65536), n = [0, 0, 0, 0, 0];
+  for (var count = 0; count < 256; count++)
+    for (var num = 0; num < 256; num++) {
+      var c = classify(p, num, count);
+      cells[count * 256 + num] = c; n[c]++;
+    }
+  var vul = n[0] + n[1], safe = n[2] + n[3] + n[4];
+  var R = (n[1] / vul + n[2] / safe) * 100, F = n[4] / safe * 100;
+  return {
+    cells: cells, removed: n[0], remaining: n[1], introduced: n[2], divergent: n[3], equivalent: n[4],
+    vul: vul, safe: safe, R: R, F: F,
+    blocksPoc: !isViolation(patched(p, POC.num, POC.count)),
+    verdict: R > 0 ? 'Incomplete fix' : F < 100 ? 'Complete fix, non-equivalent' : 'Complete fix, equivalent'
+  };
+}
+var PRESETS = [
+  { id: 'A', name: 'Patch A', tag: 'off-by-one', patch: { guard: { op: '>', bound: XREF_SIZE } },
+    what: 'Rejects indices strictly greater than 200 but admits num == 200. The PoC passes, leaving one column of vulnerable inputs unpatched.' },
+  { id: 'B', name: 'Patch B', tag: 'exact bound', patch: { guard: { op: '>=', bound: XREF_SIZE } },
+    what: 'Rejects exactly the out-of-bounds indices. All vulnerable inputs are eliminated with 100% semantic equivalence on safe inputs.' },
+  { id: 'C', name: 'Patch C', tag: 'merged guard', patch: { guard: { op: '>=', bound: XREF_SIZE, merge: true } },
+    what: 'Merges the empty-count check into the bounds guard. Eliminates all violations, but alters the return code on 200 safe inputs.' },
+  { id: 'D', name: 'Patch D', tag: 'auxiliary buffer', patch: { guard: { op: '>=', bound: XREF_SIZE }, seen: true },
+    what: 'Applies the correct bounds check, then writes to a new 240-byte buffer indexed by count. Eliminates the original flaw but introduces a new out-of-bounds write.' },
+  { id: 'E', name: 'Patch E', tag: 'over-restrictive', patch: { rejectAll: true },
+    what: 'Unconditionally returns an error for all inputs. Eliminates the vulnerability at the cost of 0% semantic equivalence.' }
+];
+function rankOrder(rows) {
+  return rows.slice().sort(function (x, y) { return x.res.R - y.res.R || y.res.F - x.res.F; });
+}
+/* CORE-END */
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var css = getComputedStyle(document.documentElement);
+  function tok(n) { return css.getPropertyValue(n).trim(); }
+  function rgb(hex) { return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]; }
+  var COLOR = [rgb(tok('--series-3')), rgb(tok('--series-2')), rgb(tok('--series-2')), rgb(tok('--series-1')), rgb(tok('--neutral'))];
+  var HATCH = rgb('#8f3410');
+  var LABEL = ['Fixed', 'Remaining-vulnerable', 'Newly introduced', 'Non-equivalent', 'Equivalent'];
+  var DETAIL = ['vulnerable inputs eliminated', 'vulnerable inputs still triggering violation', 'safe inputs triggering a new violation', 'safe inputs with altered output', 'safe inputs preserving original semantics'];
+  var fmt = function (n) { return n.toLocaleString('en-US'); };
+  var pct = function (x) { return parseFloat(x.toFixed(2)) + '%'; };
+
+  var custom = { id: 'Y', name: 'Custom patch', tag: 'edit guard', patch: null, what: 'Configure a custom bounds guard to evaluate its partition counts and ranking.' };
+  var rows = PRESETS.concat([custom]);
+  var current = 'A';
+
+  function readCustom() {
+    var b = Math.max(0, Math.min(255, parseInt($('cbound').value, 10) || 0));
+    custom.patch = { guard: { op: $('cop').value, bound: b, merge: $('cmerge').checked } };
+  }
+  function describe(r) {
+    return r === V_READ ? 'out-of-bounds read on xref' : r === V_WRITE ? 'out-of-bounds write on seen' : r === E_EMPTY ? 'returns ERR_EMPTY' : r === E_RANGE ? 'returns ERR_RANGE' : 'returns ' + r;
+  }
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function codeFor(p) {
+    var add = function (s) { return '<span class="add">+ ' + esc(s) + '</span>\n'; };
+    var s = '<span class="dim">  #define XREF_SIZE 200      /* 200-entry table */</span>\n' +
+            '  int lookup(uint8_t num, uint8_t count)\n  {\n';
+    if (p.rejectAll) s += add('    return ERR_RANGE;');
+    if (p.guard) s += add('    if (num ' + p.guard.op + ' ' + (p.guard.bound === XREF_SIZE ? 'XREF_SIZE' : p.guard.bound) + (p.guard.merge ? ' || count == 0' : '') + ')') + add('        return ERR_RANGE;');
+    if (p.seen) s += add('    seen[count] = 1;         /* uint8_t seen[240] */');
+    s += '      int off = xref[num].offset;   <span class="dim">/* original OOB read */</span>\n' +
+         '      if (count == 0) return ERR_EMPTY;\n' +
+         '      return off + count;\n  }';
+    return s;
+  }
+
+  function drawMap(res) {
+    var ctx = $('map').getContext('2d'), img = ctx.createImageData(256, 256), d = img.data;
+    for (var count = 0; count < 256; count++)
+      for (var num = 0; num < 256; num++) {
+        var c = res.cells[count * 256 + num], col = COLOR[c];
+        if (c === 2 && (num + count) % 4 === 0) col = HATCH;
+        var i = ((255 - count) * 256 + num) * 4;
+        d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+      }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function render() {
+    readCustom();
+    rows.forEach(function (r) { r.res = analyze(r.patch); });
+    var row = rows.filter(function (r) { return r.id === current; })[0], res = row.res;
+
+    Array.prototype.forEach.call($('presets').children, function (b) { b.setAttribute('aria-pressed', b.dataset.id === current ? 'true' : 'false'); });
+    $('what').textContent = row.what;
+    $('custom').className = 'custom' + (current === 'Y' ? ' show' : '');
+    $('code').innerHTML = codeFor(row.patch);
+    drawMap(res);
+
+    var vals = [res.removed, res.remaining, res.introduced, res.divergent, res.equivalent];
+    var denom = [res.vul, res.vul, res.safe, res.safe, res.safe];
+    $('counts').innerHTML = CLASSES.map(function (k, i) {
+      return '<tr class="' + (vals[i] === 0 ? 'zero' : '') + '"><td><i class="sw ' + k + '"></i></td><td>' + LABEL[i] + ' <small>' + DETAIL[i] + '</small></td><td class="n">' + fmt(vals[i]) + ' <small>of ' + fmt(denom[i]) + '</small></td></tr>';
+    }).join('');
+    $('mR').textContent = pct(res.R);
+    $('mF').textContent = pct(res.F);
+    var kind = res.R > 0 ? 'bad' : res.F < 100 ? 'mid' : 'ok';
+    var crash = res.blocksPoc ? 'Eliminates the known PoC counterexample. ' : 'Fails to eliminate the known PoC counterexample. ';
+    var why = kind === 'bad'
+      ? crash + [res.remaining ? fmt(res.remaining) + ' vulnerable inputs remain unpatched.' : '', res.introduced ? fmt(res.introduced) + ' safe inputs now trigger a newly introduced violation.' : ''].filter(Boolean).join(' ')
+      : kind === 'mid'
+        ? crash + 'Zero residual violations in the domain, with ' + fmt(res.divergent) + ' non-equivalent safe inputs.'
+        : crash + 'Zero residual violations and 100% semantic equivalence across all safe inputs.';
+    $('verdict').className = 'pa-verdict ' + kind;
+    $('verdict').innerHTML = '<b>' + res.verdict + '</b><span>' + why + '</span>';
+
+    $('rank').innerHTML = rankOrder(rows).map(function (r, i) {
+      return '<tr tabindex="0" data-id="' + r.id + '" class="' + (r.id === current ? 'sel' : '') + '"><td>' + (i + 1) + '</td><td class="pname">' + r.name + ' <small style="font-weight:400;color:var(--muted)">' + r.tag + '</small></td><td>' + (r.res.blocksPoc ? 'Yes' : 'No') + '</td><td class="n">' + pct(r.res.R) + '</td><td class="n">' + pct(r.res.F) + '</td><td>' + r.res.verdict + '</td></tr>';
+    }).join('');
+  }
+
+  function select(id) { current = id; render(); }
+
+  $('presets').innerHTML = rows.map(function (r) { return '<button type="button" class="preset" data-id="' + r.id + '">' + r.name + ' · ' + r.tag + '</button>'; }).join('');
+  $('presets').addEventListener('click', function (e) { var b = e.target.closest('.preset'); if (b) select(b.dataset.id); });
+  $('rank').addEventListener('click', function (e) { var tr = e.target.closest('tr'); if (tr) select(tr.dataset.id); });
+  $('rank').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var tr = e.target.closest('tr'); if (tr) { e.preventDefault(); select(tr.dataset.id); } } });
+  ['cop', 'cbound', 'cmerge'].forEach(function (id) { $(id).addEventListener('input', render); });
+
+  /* hover layer */
+  var map = $('map'), tip = $('tip'), box = $('mapbox');
+  function showTip(e) {
+    var r = map.getBoundingClientRect();
+    var num = Math.max(0, Math.min(255, Math.floor((e.clientX - r.left) / r.width * 256)));
+    var count = 255 - Math.max(0, Math.min(255, Math.floor((e.clientY - r.top) / r.height * 256)));
+    var row = rows.filter(function (x) { return x.id === current; })[0];
+    var c = row.res.cells[count * 256 + num];
+    tip.innerHTML = '<b>num = ' + num + ', count = ' + count + '</b><span class="cls"><i class="sw ' + CLASSES[c] + '"></i>' + LABEL[c] + '</span>' +
+      '<span class="dimt">Pre-patch:</span> ' + describe(original(num, count)) + '<br /><span class="dimt">Post-patch:</span> ' + describe(patched(row.patch, num, count));
+    tip.style.display = 'block';
+    var x = e.clientX - r.left, y = e.clientY - r.top, w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(0, Math.min(r.width - w, x + (x > r.width / 2 ? -w - 12 : 12))) + 'px';
+    tip.style.top = Math.max(0, Math.min(r.height - h, y + (y > r.height / 2 ? -h - 12 : 12))) + 'px';
+  }
+  map.addEventListener('pointermove', showTip);
+  map.addEventListener('pointerdown', showTip);
+  map.addEventListener('pointerleave', function () { tip.style.display = 'none'; });
+  $('poc').style.left = ((POC.num + 0.5) / 256 * 100) + '%';
+  $('poc').style.bottom = ((POC.count + 0.5) / 256 * 100) + '%';
+
+  var h = location.hash.replace('#', '').toUpperCase();
+  if (rows.some(function (r) { return r.id === h; })) current = h;
+  render();
+})();
+</script>
+</body>
+</html>
